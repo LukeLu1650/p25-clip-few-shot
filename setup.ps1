@@ -12,11 +12,11 @@ if (-not (Test-Path -LiteralPath $projectPython)) {
     else { throw 'Install Python 3.12 or pass -BootstrapPython with its executable path.' }
     if ($LASTEXITCODE -ne 0) { throw 'Virtual environment creation failed.' }
 }
-& $projectPython -m pip install 'setuptools<81' wheel
+& $projectPython -m pip install 'setuptools==80.10.2' 'wheel==0.48.0'
 if ($LASTEXITCODE -ne 0) { throw 'Build dependency installation failed.' }
-& $projectPython -m pip install torch==2.7.1 torchvision==0.22.1 --index-url "https://download.pytorch.org/whl/$TorchBuild"
+& $projectPython -m pip install "torch==2.7.1+$TorchBuild" "torchvision==0.22.1+$TorchBuild" --index-url "https://download.pytorch.org/whl/$TorchBuild"
 if ($LASTEXITCODE -ne 0) { throw 'PyTorch installation failed.' }
-& $projectPython -m pip install -r (Join-Path $PSScriptRoot 'requirements.txt')
+& $projectPython -m pip install --no-build-isolation -r (Join-Path $PSScriptRoot 'requirements.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Project dependency installation failed.' }
 & $projectPython -m pip check
 if ($LASTEXITCODE -ne 0) { throw 'Dependency compatibility check failed.' }

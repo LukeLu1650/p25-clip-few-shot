@@ -21,8 +21,11 @@ def main():
             for shots, seed in pairs:
                 variants = cfg.get("coop_variants", [{}]) if method == "coop" else [{}]
                 for variant in variants:
-                    command = [sys.executable, str(Path(__file__).with_name("run_experiment.py")),
-                               "--dataset", dataset, "--method", method, "--shots", str(shots), "--seed", str(seed)]
+                    runner = "train_resnet50.py" if method == "resnet50" else "run_experiment.py"
+                    command = [sys.executable, str(Path(__file__).with_name(runner)),
+                               "--dataset", dataset, "--shots", str(shots), "--seed", str(seed)]
+                    if method != "resnet50":
+                        command += ["--method", method]
                     for key, value in {**cfg.get("options", {}), **variant}.items():
                         command.append("--" + key.replace("_", "-"))
                         command.extend(map(str, value if isinstance(value, list) else [value]))

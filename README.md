@@ -34,7 +34,7 @@ training scripts.
 | Single-resolution pixel prompting | Completed Single-16, Single-32, and Single-64 validation experiments, each with three seeds |
 | Multi-resolution pixel prompting | Completed one shared 16/32/64 prompt condition with three seeds; validation results reported below |
 | Final prompt robustness evaluation | Remaining: held-out test evaluation, including unseen resolution 24×24 |
-| Supervised ResNet-50 | Remaining: implementation and comparison are not included in the current repository |
+| Supervised ResNet-50 | Runner and sweep configuration available; only a pipeline pilot has been completed, with the full benchmark pending |
 
 The main matrix contains **93 completed runs**: three zero-shot evaluations and
 90 few-shot runs (three datasets × two adaptation methods × five budgets × three
@@ -190,10 +190,23 @@ For CPU baseline experiments, use `setup.ps1 -TorchBuild cpu`,
 `run-check.ps1 --device cpu`, and `--device cpu` on experiment commands.
 The pixel-prompt training scripts require CUDA.
 
-On Linux, install compatible PyTorch/torchvision wheels, then `setuptools<81`,
-`wheel`, and `requirements.txt`. Use `python` in place of `.\run.ps1`.
-`requirements.experiment.lock.txt` records the Windows experiment environment;
-its CUDA packages require the matching PyTorch package index.
+On Linux, use Python 3.12 and run:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+torch_build=cu128  # Use cpu for CPU-only baselines.
+python -m pip install setuptools==80.10.2 wheel==0.48.0
+python -m pip install "torch==2.7.1+${torch_build}" "torchvision==0.22.1+${torch_build}" \
+  --index-url "https://download.pytorch.org/whl/${torch_build}"
+python -m pip install --no-build-isolation -r requirements.txt
+python -m pip check
+```
+
+Use `python` in place of `.\run.ps1`. The common Python dependencies and the
+optional plotting dependencies in `requirements-report.txt` are pinned.
+The selected PyTorch wheel specifies its platform-specific dependencies.
+`requirements.experiment.lock.txt` records the original Windows CUDA environment.
 
 ## Run baseline and sensitivity experiments
 
@@ -394,9 +407,9 @@ The report's revised plan prioritizes the following:
 | 10 | Finalize the report, reproducibility documentation, and presentation | All |
 
 Further experiments should examine other shot budgets and ways to reduce the
-native-resolution accuracy loss. ResNet-50 remains uncompleted original-proposal
-scope and has no implementation/results in the reviewed repository; it is not
-part of the midterm result tables above.
+native-resolution accuracy loss. The supervised ResNet-50 sweep is documented in
+[configs/README.md](configs/README.md). It is separate from the midterm results
+and the full benchmark remains pending.
 
 ## References
 

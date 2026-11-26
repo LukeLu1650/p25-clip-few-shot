@@ -52,11 +52,7 @@ def write_json(path, value):
     temp.replace(path)
 
 
-def main():
-    args = arguments()
-    if args.batch_size < 1 or args.val_shots < 1 or any(r < 0 for r in args.resolutions):
-        raise ValueError("Invalid batch size, validation budget, or resolution")
-    args.resolutions = list(dict.fromkeys(args.resolutions))
+def load_shared_manifest(args):
     if args.dataset == 'eurosat':
         source = args.eurosat_manifests / 'eurosat_split.json'
         if not source.exists():
@@ -81,6 +77,15 @@ def main():
                                args.download, args.val_shots, args.split_seed)
         write_json(manifest_path, manifest)
     print(f"Manifest: {manifest_path}; {manifest['protocol']}", flush=True)
+    return manifest
+
+
+def main():
+    args = arguments()
+    if args.batch_size < 1 or args.val_shots < 1 or any(r < 0 for r in args.resolutions):
+        raise ValueError("Invalid batch size, validation budget, or resolution")
+    args.resolutions = list(dict.fromkeys(args.resolutions))
+    manifest = load_shared_manifest(args)
     if args.prepare_only:
         return
     import clip

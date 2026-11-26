@@ -1,0 +1,29 @@
+{
+  "datasets": [
+    "eurosat",
+    "dtd",
+    "flowers102"
+  ],
+  "methods": [
+    "resnet50"
+  ],
+  "shots": [
+    1,
+    2,
+    4,
+    8,
+    16
+  ],
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "options": {
+    "epochs": 20,
+    "lr": 0.001,
+    "batch_size": 32,
+    "val_shots": 4,
+    "split_seed": 0
+  }
+}

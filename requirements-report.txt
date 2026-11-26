@@ -1,2 +1,12 @@
-# Optional scientific plotting dependencies; model training does not require these.
-matplotlib>=3.9,<4
+# Install after requirements.txt. The shared NumPy and packaging pins apply here too.
+contourpy==1.3.3
+cycler==0.12.1
+fonttools==4.61.1
+kiwisolver==1.4.9
+matplotlib==3.10.8
+numpy==2.5.2
+packaging==26.3
+pillow==12.3.0
+pyparsing==3.3.2
+python-dateutil==4.0.0
+tzdata==2026.6
