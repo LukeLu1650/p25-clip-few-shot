@@ -198,6 +198,45 @@ optional plotting dependencies in `requirements-report.txt` are pinned.
 The selected PyTorch wheel specifies its platform-specific dependencies.
 `requirements.experiment.lock.txt` records the original Windows CUDA environment.
 
+## Reproduce the main results with one command
+
+On Windows with PowerShell, Python 3.12, and an NVIDIA GPU supported by the
+CUDA 12.8 PyTorch build, complete [Setup](#setup) and install the plotting
+dependency once. The baseline runs used an RTX 5070 Ti Laptop GPU with
+12 GB of VRAM. Allow disk space for the datasets, model cache, checkpoints,
+and prediction CSVs.
+
+```powershell
+.\run.ps1 -m pip install -r requirements-report.txt
+.\reproduce.ps1
+```
+
+The command downloads EuroSAT RGB, DTD, and Oxford Flowers102 as needed and
+generates the shared EuroSAT splits. It runs the three-dataset CLIP baselines,
+the CoOp sensitivity grid, and the eight-template DTD zero-shot check. It
+trains all four pixel-prompt strategies at 1, 2, 4, 8, and 16 shots per class
+with seeds 1, 2, and 3. Each shot budget then runs held-out EuroSAT evaluation
+at 16×16, 24×24, 32×32, and 64×64 and writes its own summary.
+
+Plan for an overnight GPU run. The workload includes 60 pixel-prompt
+training jobs and 260 resolution evaluations of the 8,100-image test set.
+A rough planning estimate is 8–16 hours on a comparable GPU, plus downloads.
+This is based on recorded training times and test-set size. Actual duration
+depends on GPU throughput, storage, and download speed.
+
+| Output | Default location under `results/reproduction_full/` |
+| --- | --- |
+| Baseline and CoOp sensitivity summaries | `results/summary.csv` and `results/coop-sensitivity.csv` |
+| Baseline and sensitivity figures and analysis | `results/figures/` and `docs/RESULTS.md` |
+| DTD eight-template check | `results/reproduction/clip_dtd_vit_b32/` |
+| Pixel-prompt training logs and checkpoints | `results/resolution_prompt_dev/` |
+| Held-out results, summaries and predictions by shot budget | `results/resolution_prompt_final/k1/` through `k16/` |
+
+Use `.\reproduce.ps1 -DryRun` to print the command plan without running it.
+The default output directory must be new. To rerun while keeping earlier
+outputs, choose a fresh path such as
+`.\reproduce.ps1 -OutputRoot results/reproduction_second`.
+
 ## Run baseline and sensitivity experiments
 
 Prepare the shared EuroSAT lists, then optionally run the pilot:
