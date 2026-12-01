@@ -350,62 +350,70 @@ experiment.
 
 ### Run the controlled comparison
 
-Example matched 16-shot, seed-1 development runs:
+To retrain the EuroSAT pixel prompts from a fresh clone, complete
+[Setup](#setup) with CUDA and run the steps below from the repository root.
+For the full workflow, including the CLIP baselines, use
+[`.\reproduce.ps1`](#reproduce-the-main-results-with-one-command).
 
-```powershell
-.\run.ps1 scripts/train_resolution_prompts.py --mode single --train-resolution 16 --shots 16 --seed 1 --epochs 5
-.\run.ps1 scripts/train_resolution_prompts.py --mode single --train-resolution 32 --shots 16 --seed 1 --epochs 5
-.\run.ps1 scripts/train_resolution_prompts.py --mode single --train-resolution 64 --shots 16 --seed 1 --epochs 5
-.\run.ps1 scripts/train_resolution_prompts.py --mode multi --shots 16 --seed 1 --epochs 5
-```
+1. **Download EuroSAT RGB and generate the shared splits.**
 
-Repeat with seeds 2 and 3 for the 16-shot training comparison, and set
-`--shots` to 1, 2, 4, or 8 for the other budgets. Training saves validation
-logs and checkpoints under `results/resolution_prompt_dev/` and refuses to
-overwrite an existing run.
+   ```powershell
+   .\run.ps1 src/make_eurosat_splits.py
+   ```
 
-`scripts/train_pixel_prompt.py` also provides single-resolution development
-training with checkpoint selection at one validation resolution. Use the
-comparison runner above for the matched single-/multi-resolution comparison.
+   This creates `data/manifests/eurosat_split.json` and 15 files named
+   `eurosat_shot_<shots>_seed_<seed>.json`. The budgets are 1, 2, 4, 8,
+   and 16 labeled images per class, each with seeds 1, 2, and 3. Use the
+   same RGB dataset and generated manifests for training and evaluation.
+   The 2,700-image validation split selects checkpoints. The 8,100-image
+   test split is reserved for held-out evaluation.
 
-### Evaluate frozen prompts on the test set
+2. **Train the four strategies from their initial pixel borders.**
 
-Use the same EuroSAT RGB data and shared split manifests as training. Keep
-one completed run for each of the four strategies and seeds 1, 2, and 3 at
-the requested shot budget. Keep each run's `training.json` and
-`best_prompt.pt` together in its original `k{shots}_s{seed}_*` folder under
-`results/resolution_prompt_dev/`. The evaluator checks split fingerprints
-and checkpoint metadata before scoring the test images. Training logs and
-weights are generated locally.
+   ```powershell
+   foreach ($shots in 1, 2, 4, 8, 16) {
+       foreach ($seed in 1, 2, 3) {
+           foreach ($resolution in 16, 32, 64) {
+               .\run.ps1 scripts/train_resolution_prompts.py --mode single --train-resolution $resolution --shots $shots --seed $seed --epochs 5
+           }
+           .\run.ps1 scripts/train_resolution_prompts.py --mode multi --shots $shots --seed $seed --epochs 5
+       }
+   }
+   ```
 
-```powershell
-.\run.ps1 scripts/eval_resolution_prompts.py --shots 16 --mode smoke
-.\run.ps1 scripts/eval_resolution_prompts.py --shots 16 --mode verify
-.\run.ps1 scripts/eval_resolution_prompts.py --shots 16 --mode test
-```
+   Each run starts with pretrained frozen CLIP and a zero-initialized
+   pixel border. It saves the checkpoint selected on the validation
+   split as `best_prompt.pt` alongside `training.json` in
+   `results/resolution_prompt_dev/k{shots}_s{seed}_*/`. Keep the two files
+   together in their original folder. One complete budget contains 12
+   checkpoints, covering four strategies and three seeds.
 
-Smoke mode checks a small validation batch. Verify mode checks the recorded
-validation scores for the multi-resolution
-seed-1 checkpoint. For exact validation counts, use the original training
-environment. CUDA, GPU, and PyTorch differences can change predictions.
-Test mode evaluates all 12 adapted checkpoints plus the
-fixed no-prompt baseline at 16×16, 24×24, 32×32, and 64×64. It writes
-`summary.csv`, `summary.json`, `per_run.json`, input fingerprints, and
-prediction CSVs to `results/resolution_prompt_final/k16/`.
+3. **Load the frozen checkpoints and run held-out inference.**
 
-After training all five budgets, evaluate them with the following loop.
+   ```powershell
+   foreach ($shots in 1, 2, 4, 8, 16) {
+       .\run.ps1 scripts/eval_resolution_prompts.py --shots $shots --mode test
+   }
+   ```
 
-```powershell
-foreach ($shots in 1, 2, 4, 8, 16) {
-    .\run.ps1 scripts/eval_resolution_prompts.py --shots $shots --mode test
-}
-```
+   The evaluator checks the training metadata and split fingerprints,
+   then loads the same CLIP backbone and the saved borders. For each
+   budget it scores 12 adapted checkpoints and one fixed no-prompt
+   baseline at 16×16, 24×24, 32×32, and 64×64. It writes predictions,
+   `per_run.json`, `summary.csv`, `summary.json`, and metadata to
+   `results/resolution_prompt_final/k<shots>/`.
 
-Each budget writes to its own folder. Use `--development-root` to point to
-another checkpoint directory and `--output-root` to write one budget to a
-different directory. Use `--data-root` and `--eurosat-manifests` when the
-inputs are outside `data/` and `data/manifests/`. Evaluation requires CUDA
-and creates a new output directory for each test run.
+For a smaller reproduction, run all four strategies with seeds 1, 2,
+and 3 at one budget, then pass that budget to the evaluator. With those
+checkpoints available, `--mode smoke` runs a small validation check and
+`--mode verify` compares the full validation scores against the training
+record. Exact validation counts can depend on the original GPU and software
+environment.
+
+Use `--data-root` and `--eurosat-manifests` on both scripts for inputs outside
+the default directories. Use the trainer's `--output-root` and the evaluator's
+matching `--development-root` to place checkpoints elsewhere. Test mode
+requires a new output directory, which can be set with `--output-root`.
 
 ## Qualitative findings
 
