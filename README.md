@@ -329,9 +329,44 @@ overwrite an existing run.
 training with checkpoint selection at one validation resolution. Use the
 comparison runner above for the matched single-/multi-resolution comparison.
 
-These commands train prompts and select checkpoints on validation data. The
-held-out results were produced by a separate evaluator using the saved
-checkpoints. The evaluator and checkpoints are held in the project artifacts.
+### Evaluate frozen prompts on the test set
+
+Use the same EuroSAT RGB data and shared split manifests as training. Keep
+one completed run for each of the four strategies and seeds 1, 2, and 3 at
+the requested shot budget. Keep each run's `training.json` and
+`best_prompt.pt` together in its original `k{shots}_s{seed}_*` folder under
+`results/resolution_prompt_dev/`. The evaluator checks split fingerprints
+and checkpoint metadata before scoring the test images. Training logs and
+weights are generated locally.
+
+```powershell
+.\run.ps1 scripts/eval_resolution_prompts.py --shots 16 --mode smoke
+.\run.ps1 scripts/eval_resolution_prompts.py --shots 16 --mode verify
+.\run.ps1 scripts/eval_resolution_prompts.py --shots 16 --mode test
+```
+
+Smoke mode checks a small validation batch. Verify mode checks the recorded
+validation scores for the multi-resolution
+seed-1 checkpoint. For exact validation counts, use the original training
+environment. CUDA, GPU, and PyTorch differences can change predictions.
+Test mode evaluates all 12 adapted checkpoints plus the
+fixed no-prompt baseline at 16×16, 24×24, 32×32, and 64×64. It writes
+`summary.csv`, `summary.json`, `per_run.json`, input fingerprints, and
+prediction CSVs to `results/resolution_prompt_final/k16/`.
+
+After training all five budgets, evaluate them with the following loop.
+
+```powershell
+foreach ($shots in 1, 2, 4, 8, 16) {
+    .\run.ps1 scripts/eval_resolution_prompts.py --shots $shots --mode test
+}
+```
+
+Each budget writes to its own folder. Use `--development-root` to point to
+another checkpoint directory and `--output-root` to write one budget to a
+different directory. Use `--data-root` and `--eurosat-manifests` when the
+inputs are outside `data/` and `data/manifests/`. Evaluation requires CUDA
+and creates a new output directory for each test run.
 
 ## Qualitative findings
 

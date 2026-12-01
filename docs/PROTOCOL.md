@@ -40,4 +40,28 @@ Each completed run records configuration, manifest hash, class descriptions, lab
 
 Timing separates model load, text encoding, feature extraction/cache reads, optimization and validation selection, and test evaluation. `cold_adaptation_seconds` uses original feature extraction durations even if cached, plus text encoding and selection/training. It excludes model download/load and test inference. Report that definition; do not compare a warm cache read with another method's full extraction time. Cache metadata assumes source images are immutable; clear the feature cache if replacing data files.
 
-The optional `--resolutions 0 16 24 32 64` evaluates a fixed model on native and bicubically resized inputs. It does **not** train a multi-resolution visual prompt. Yubo/Miller must implement the submitted extension: matched single/native versus multi-resolution prompt training (16/32/64), unseen test resolution 24, same support lists, optimizer and training-update budgets. Visual-prompt training must operate on images with gradients through the frozen image encoder; the cached-feature CoOp path cannot train pixel prompts.
+The fixed-backbone resolution option in the baseline runner evaluates existing
+classifiers on resized inputs. The pixel-prompt experiment trains an additive
+border through CLIP's frozen image encoder.
+
+## Pixel-prompt validation and test
+
+For each EuroSAT budget (1, 2, 4, 8, and 16 shots per class) and seed (1, 2, 3),
+the four prompt strategies share the same support images, optimizer, batch size,
+and update budget within that setting. Single-resolution prompts train at
+16×16, 32×32, or 64×64. The shared multi-resolution prompt samples uniformly
+from those resolutions for each training image presentation. Each run uses five
+epochs, so the number of updates increases with the shot budget.
+
+Resize images bicubically to their effective resolution before CLIP preprocessing
+to 224×224. Select the earliest checkpoint with the highest mean top-1 accuracy
+over 16×16, 32×32, and 64×64 on the full 2,700-image validation partition.
+Include the untrained prompt at epoch zero in the selection. Evaluate frozen
+selected checkpoints on the same 8,100 held-out test images at 16×16, 24×24,
+32×32, and 64×64. Training and checkpoint selection exclude the test partition
+and 24×24.
+
+Compute the four-resolution mean and each degradation drop (64×64 accuracy
+minus accuracy at the lower resolution) per seed before aggregating. Report
+mean and sample SD across the three adapted runs and one fixed no-prompt
+evaluation per resolution. See [the reproduction commands](../README.md#run-the-controlled-comparison).
