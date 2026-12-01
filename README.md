@@ -12,48 +12,32 @@ comparisons.
 multiple effective image resolutions improve robustness to resolution
 degradation while preserving accuracy at the native resolution?
 
-The midterm results show a trade-off: multi-resolution training improves mean
-validation accuracy across resolutions, but reduces native-resolution accuracy
-relative to Single-64. Held-out test evaluation remains the next major step.
+At 16 shots per class on held-out EuroSAT, multi-resolution training reaches
+**56.05 ± 1.02%** mean accuracy across four resolutions and **56.98 ± 1.21%**
+at unseen 24×24. At native 64×64, it reaches **62.28 ± 0.76%**, compared with
+**71.07 ± 1.80%** for Single-64.
 
-## Current progress
-
-The shared-protocol baseline experiments, CoOp sensitivity study, and initial
-three-seed visual-prompt comparison are complete. The results and contribution
-statements below follow the Group 17 midterm report. The repository also includes
-experiment configurations, protocol checks, aggregation tools, and prompt
-training scripts.
+## Experiment status
 
 | Component | Status |
 | --- | --- |
-| Zero-shot CLIP | Completed on all three datasets |
-| CoOp | Completed at 1, 2, 4, 8, and 16 shots/class with three seeds per setting |
-| Original Tip-Adapter | Completed under the same datasets, budgets, and seeds |
-| CoOp sensitivity | Completed: 12 EuroSAT 16-shot runs covering context length and initialization |
-| Results and analysis | Local summaries, accuracy/efficiency figures, confusion matrices, and prediction records prepared |
-| Single-resolution pixel prompting | Completed Single-16, Single-32, and Single-64 validation experiments, each with three seeds |
-| Multi-resolution pixel prompting | Completed one shared 16/32/64 prompt condition with three seeds; validation results reported below |
-| Final prompt robustness evaluation | Remaining: held-out test evaluation, including unseen resolution 24×24 |
-| Supervised ResNet-50 | Runner and sweep configuration available; only a pipeline pilot has been completed, with the full benchmark pending |
-
-The main matrix contains **93 completed runs**: three zero-shot evaluations and
-90 few-shot runs (three datasets × two adaptation methods × five budgets × three
-seeds). The sensitivity study contains **12 additional executions**; its
-16-token random-initialization condition repeats the main CoOp setting. A
-separate set of **12 visual-prompt runs** compares four training strategies
-across three seeds at the EuroSAT 16-shot setting.
+| Zero-shot CLIP, CoOp, and Tip-Adapter | 93 baseline runs across EuroSAT, DTD, and Flowers102. CoOp and Tip-Adapter use five shot budgets and three seeds. |
+| CoOp sensitivity | 12 EuroSAT 16-shot runs on context length and initialization. The 16-token random condition repeats the main CoOp configuration. |
+| Pixel prompting | Three fixed-resolution prompts and one shared multi-resolution prompt evaluated on held-out EuroSAT at five shot budgets with three seeds. |
+| Published DTD zero-shot check | Completed on the official first fold with eight CLIP text templates. |
+| Supervised ResNet-50 | Training runner and sweep configuration available. A DTD pipeline pilot ran, and the full multi-seed benchmark is pending. |
 
 ## Team
 
-| Member | Role | Midterm contributions | Share |
-| --- | --- | --- | ---: |
-| Miller Gao | Project Lead | Literature review, proposal and experiment planning; single-/multi-resolution pixel-prompt implementation and preliminary validation experiments; visual-prompt results preparation | 33% |
-| Wangyi Lu | Research Lead | Experimental planning; zero-shot CLIP, CoOp, and Tip-Adapter implementation; baseline and CoOp sensitivity experiments; methodology writing | 33% |
-| Yubo Wu | Engineering Lead | Data preparation, pipeline and shared-split coordination; collaboration on the visual-prompt pipeline; evaluation and selected-baseline reproduction work; qualitative analysis and preliminary-results writing | 34% |
+| Member | Role | Contributions |
+| --- | --- | --- |
+| Miller Gao | Project Lead | Experiment design, pixel-prompt implementation, and evaluation. |
+| Wangyi Lu | Research Lead | CLIP, CoOp, and Tip-Adapter baselines, CoOp sensitivity, and baseline methodology and results. |
+| Yubo Wu | Engineering Lead | Data preparation, shared splits, pipeline integration, reproduction, and failure analysis. |
 
 ## Research context
 
-Our literature review covers nine works, matching the midterm report:
+Nine works inform the choice of baselines and the resolution experiment.
 
 | Work | Connection to this project |
 | --- | --- |
@@ -94,7 +78,7 @@ Tip-Adapter-F. See [upstream implementation notes](docs/UPSTREAM.md).
 
 ### Published reference comparison
 
-The midterm report compares our results with the ViT-B/32 entries in Table 9 of
+We compare our results with the ViT-B/32 entries in Table 9 of
 [Wang et al. (2024)](https://arxiv.org/html/2402.04087v1).
 
 | Method | Source | EuroSAT | DTD | Flowers102 |
@@ -106,11 +90,18 @@ The midterm report compares our results with the ViT-B/32 entries in Table 9 of
 | Tip-Adapter, 16-shot | Published | 69.53 | 61.90 | 91.61 |
 | Tip-Adapter, 16-shot | Ours | 72.21 ± 1.34 | 58.30 ± 1.20 | 88.62 ± 0.76 |
 
-CoOp differs from these reference means by 0.67 percentage points on EuroSAT
-and 0.20 on DTD. Some partitions and adaptation settings differ, so numerical
-agreement is contextual evidence rather than an exact reproduction of the
-published protocol. Selected published-protocol reproduction remains a separate
-work item.
+Our 16-shot CoOp means differ from the published values by −0.67, +0.20,
+and −2.68 percentage points on EuroSAT, DTD, and Flowers102, respectively.
+Split and training differences limit direct comparability.
+
+A separate DTD check with eight official CLIP templates scores **44.26%**
+(832 of 1,880 test images), 0.24 percentage points below the published 44.5%.
+The shared-protocol DTD baseline uses one template and scores **42.45%**.
+[DTD reproduction protocol](docs/BASELINE_REPRODUCTION.md)
+
+```powershell
+.\run.ps1 scripts/reproduce_clip_dtd.py --download
+```
 
 ### CoOp sensitivity on EuroSAT
 
@@ -151,8 +142,7 @@ Full details are in [PROTOCOL.md](docs/PROTOCOL.md).
 Few-shot support images are sampled from the training pools; pool sizes are not
 the number of images used to train each few-shot model. DTD and Flowers102 use
 four validation images/class. Support sets are class-balanced and nested across
-shot counts within each seed. Pixel prompting uses the same EuroSAT 16-shot
-support lists as the corresponding baselines.
+shot counts within each seed. Pixel prompting uses the shared EuroSAT support lists for each budget and seed.
 
 The Flowers102 custom split supports 16-shot experiments and differs from both
 the official training split and the exact published Zhou split. DTD uses its
@@ -262,12 +252,12 @@ resolution before standard CLIP preprocessing to 224×224:
 
 | Setting | Value |
 | --- | --- |
-| Dataset and support | EuroSAT; 16 images/class, 160 images total |
+| Dataset and support | EuroSAT, 1, 2, 4, 8, and 16 images per class |
 | Seeds | 1, 2, 3 |
 | Optimizer | AdamW, learning rate 0.01, weight decay 0 |
 | Schedule | Constant learning rate |
 | Training / validation batch size | 2 / 8 |
-| Training budget | 5 epochs; 400 updates per run |
+| Training budget | 5 epochs, with 400 updates per run at 16 shots |
 | Loss / precision | Cross-entropy / FP32 |
 | Selection data | Full 2,700-image validation partition |
 
@@ -278,34 +268,46 @@ reloaded to verify their selection scores. No random flips, crops, or color
 jitter are used; multi-resolution training adds only the specified resolution
 sampling.
 
-### Preliminary validation results
+### Held-out EuroSAT test results
 
-The following reproduces Table 5 of the midterm report. Values are top-1
-accuracy (%) as mean ± sample standard deviation over three seeds.
+Checkpoints are selected on 2,700 validation images at 16×16, 32×32, and
+64×64. Selected prompts are evaluated on 8,100 held-out test images at the
+four resolutions below. Training and checkpoint selection exclude 24×24.
 
-| Training strategy | Evaluate at 16×16 | Evaluate at 32×32 | Evaluate at 64×64 |
-| --- | ---: | ---: | ---: |
-| Single-16 | **48.98 ± 10.03** | 50.56 ± 4.98 | 54.52 ± 4.12 |
-| Single-32 | 35.27 ± 2.77 | **63.20 ± 2.73** | 63.07 ± 1.45 |
-| Single-64 | 22.89 ± 3.79 | 48.41 ± 1.43 | **70.90 ± 2.21** |
-| Multi-resolution | 46.11 ± 2.12 | 60.31 ± 1.98 | 61.85 ± 0.84 |
+| Strategy (16 shots per class) | 16×16 | 24×24 | 32×32 | 64×64 | Four-resolution mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| No Prompt | 10.51 | 19.96 | 29.44 | 46.73 | 26.66 |
+| Single-16 | **49.07 ± 11.49** | 50.28 ± 6.05 | 50.60 ± 5.66 | 55.25 ± 3.78 | 51.30 ± 6.71 |
+| Single-32 | 34.42 ± 2.42 | 55.77 ± 3.42 | **63.58 ± 2.94** | 64.74 ± 1.01 | 54.63 ± 1.90 |
+| Single-64 | 22.35 ± 3.78 | 33.05 ± 2.99 | 48.12 ± 1.46 | **71.07 ± 1.80** | 43.65 ± 2.24 |
+| Multi-resolution | 45.15 ± 2.57 | **56.98 ± 1.21** | 59.79 ± 1.14 | 62.28 ± 0.76 | **56.05 ± 1.02** |
 
-Multi-resolution training has the highest cross-resolution mean validation
-accuracy: **56.09 ± 1.12%**, compared with **53.85 ± 1.93%** for Single-32,
-the strongest single-resolution condition on this composite metric. Each
-seed's cross-resolution mean is calculated before aggregation across seeds.
+Values are top-1 accuracy (%). Adapted results are mean ± sample SD over seeds
+1, 2, and 3. No Prompt is one fixed evaluation per resolution. The
+four-resolution mean is calculated within each seed before aggregation.
 
-Relative to Single-64, multi-resolution training gains **23.22 percentage
-points at 16×16** and loses **9.05 percentage points at 64×64**. The
-64-to-16 accuracy drop decreases from 48.01 to 15.74 percentage points; this
-smaller drop partly reflects lower native-resolution accuracy. A prompt trained
-at each individual resolution still has the highest mean at that resolution.
+Multi-resolution leads Single-32 by 1.42 percentage points on the four-resolution
+mean. Compared with Single-64, it gains 22.80 points at 16×16 and loses 8.79
+points at 64×64. Its four-resolution mean increases from 33.04% at 1 shot to
+56.05% at 16 shots. Its observed mean leads at 4, 8, and 16 shots, with a
+0.03-point margin at 8 shots. All runs use five epochs, so larger support sets
+also receive more optimization updates.
 
-These results support a preliminary robustness–accuracy trade-off. They use the
-same validation images as checkpoint selection, so they are not held-out test
-evidence. Test images and **unseen resolution 24×24** remain excluded from
-training and selection; test evaluation at native resolution and effective
-resolutions 16, 24, 32, and 64 is planned after configurations are frozen.
+### Adaptation efficiency
+
+| Dataset (16 shots per class) | CoOp (s) | Tip-Adapter (s) |
+| --- | ---: | ---: |
+| EuroSAT | 18.54 ± 0.02 | 10.83 ± 0.05 |
+| DTD | 142.33 ± 0.86 | 9.14 ± 0.78 |
+| Flowers102 | 660.86 ± 0.26 | 18.48 ± 0.88 |
+
+The table reports estimated cold adaptation time as mean ± sample SD across
+three seeds. Multi-resolution pixel prompting takes 152.63 ± 1.77 seconds
+in total at 16 shots. The single-resolution mean runtimes are 153.03–154.21
+seconds. Pixel-prompt runtime includes model loading and validation and
+excludes held-out test evaluation. The baseline and pixel-prompt runs used
+different hardware and timing protocols, so compare runtimes within each
+experiment.
 
 ### Run the controlled comparison
 
@@ -318,19 +320,22 @@ Example matched 16-shot, seed-1 development runs:
 .\run.ps1 scripts/train_resolution_prompts.py --mode multi --shots 16 --seed 1 --epochs 5
 ```
 
-Repeat with seeds 2 and 3 for the full 12-run comparison. These scripts save
-development results under `results/resolution_prompt_dev/` and refuse to
+Repeat with seeds 2 and 3 for the 16-shot training comparison, and set
+`--shots` to 1, 2, 4, or 8 for the other budgets. Training saves validation
+logs and checkpoints under `results/resolution_prompt_dev/` and refuses to
 overwrite an existing run.
 
 `scripts/train_pixel_prompt.py` also provides single-resolution development
 training with checkpoint selection at one validation resolution. Use the
 comparison runner above for the matched single-/multi-resolution comparison.
 
-Keep validation-only prompt results separate from baseline test summaries.
+These commands train prompts and select checkpoints on validation data. The
+held-out results were produced by a separate evaluator using the saved
+checkpoints. The evaluator and checkpoints are held in the project artifacts.
 
 ## Qualitative findings
 
-The midterm report includes row-normalized CoOp and Tip-Adapter confusion
+The project analysis includes row-normalized CoOp and Tip-Adapter confusion
 matrices at 16-shot, pooled over three seeds on the same **8,100 EuroSAT test
 images**. Overall accuracy does not imply uniform superiority across classes:
 
@@ -389,31 +394,17 @@ figures, and report materials remain local under the current `.gitignore` rules.
 The result tables above summarize completed local experiments; a fresh clone
 must generate or separately obtain their underlying artifacts.
 
-## Challenges and next steps
+## Limitations and future work
 
-Documented challenges include differences from published data/training protocols,
-interrupted dataset downloads, and checkpoint-selection bias toward one
-resolution. Shared manifests support internal comparisons; download retries and
-completed-run skipping support recovery; all four prompt strategies use the
-same cross-resolution validation objective.
+The resolution study uses EuroSAT, synthetically resized images, and one frozen
+CLIP backbone. Future work could match optimization updates across shot budgets,
+evaluate additional datasets, and test resolution sampling schedules and
+class-aware objectives to improve native-resolution and class-level accuracy.
 
-The report's revised plan prioritizes the following:
-
-| Project week | Task | Responsible |
-| --- | --- | --- |
-| 7 | Complete the selected published-baseline reproduction and document protocol differences | Yubo, Wangyi |
-| 8 | Evaluate frozen visual-prompt checkpoints on the held-out test set, including resolution 24 | Miller, Yubo |
-| 9 | Analyze seed sensitivity, confusion matrices, and resolution–accuracy trade-offs; prepare figures | Wangyi, Miller |
-| 10 | Finalize the report, reproducibility documentation, and presentation | All |
-
-Further experiments should examine other shot budgets and ways to reduce the
-native-resolution accuracy loss. The supervised ResNet-50 sweep is documented in
-[configs/README.md](configs/README.md). It is separate from the midterm results
-and the full benchmark remains pending.
+The [ResNet-50 runner configuration](configs/README.md) documents the pilot
+and the planned sweep. The full multi-seed benchmark remains pending.
 
 ## References
-
-Numbering matches the midterm report.
 
 1. Radford et al. (2021). [Learning Transferable Visual Models From Natural Language Supervision](https://arxiv.org/abs/2103.00020). *ICML*. arXiv:2103.00020.
 2. Zhou et al. (2022). [Learning to Prompt for Vision-Language Models](https://arxiv.org/abs/2109.01134). *IJCV*. arXiv:2109.01134.
