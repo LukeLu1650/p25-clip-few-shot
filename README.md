@@ -416,6 +416,15 @@ and the planned sweep. The full multi-seed benchmark remains pending.
 8. Wu et al. (2024). [Unleashing the Power of Visual Prompting at the Pixel Level](https://arxiv.org/abs/2212.10556). *Transactions on Machine Learning Research (TMLR)*. arXiv:2212.10556.
 9. Pathak et al. (2025). [LR0.FM: Low-Res Benchmark and Improving Robustness for Zero-Shot Classification in Foundation Models](https://arxiv.org/abs/2502.03950). *ICLR*. arXiv:2502.03950.
 
+10. Helber et al. (2019). [EuroSAT: A Novel Dataset and Deep Learning Benchmark for Land Use and Land Cover Classification](https://arxiv.org/abs/1709.00029). *IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing*.
+11. Cimpoi et al. (2014). Describing Textures in the Wild. *CVPR*. [Describable Textures Dataset and paper](https://www.robots.ox.ac.uk/~vgg/data/dtd/).
+12. Nilsback and Zisserman (2008). Automated Flower Classification over a Large Number of Classes. *ICVGIP*. [Oxford Flowers102 dataset and paper](https://www.robots.ox.ac.uk/~vgg/data/flowers/102/).
+13. He et al. (2016). [Deep Residual Learning for Image Recognition](https://openaccess.thecvf.com/content_cvpr_2016/html/He_Deep_Residual_Learning_CVPR_2016_paper.html). *CVPR*. Reference for the ResNet-50 pilot.
+
+Implementation sources are listed in the [upstream attribution notes](docs/UPSTREAM.md).
+The frozen ViT-B/32 backbone and pretrained weights come from the
+[official OpenAI CLIP repository](https://github.com/openai/CLIP).
+
 ## AI assistance
 
 OpenAI ChatGPT/Codex assisted with baseline code generation and integration,
