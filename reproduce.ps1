@@ -32,6 +32,7 @@ try {
     $results = Join-Path $workspace 'results'
     $raw = Join-Path $results 'raw'
     $sensitivity = Join-Path $results 'sensitivity-raw'
+    $resnet = Join-Path $results 'resnet50-raw'
     $training = Join-Path $results 'resolution_prompt_dev'
     $heldOut = Join-Path $results 'resolution_prompt_final'
     $dtd = Join-Path $results 'reproduction/clip_dtd_vit_b32'
@@ -62,6 +63,15 @@ try {
     )
     Invoke-ReproductionStep 'Generate baseline and CoOp sensitivity figures and report' @(
         'scripts/make_report.py', '--root', $workspace
+    )
+    foreach ($seed in $seeds) {
+        Invoke-ReproductionStep "Train and evaluate EuroSAT 16-shot ResNet-50 (seed $seed)" @(
+            'scripts/train_resnet50.py', '--dataset', 'eurosat', '--shots', '16',
+            '--seed', $seed, '--output-root', $resnet
+        )
+    }
+    Invoke-ReproductionStep 'Summarize EuroSAT 16-shot ResNet-50' @(
+        'scripts/summarize.py', '--root', $resnet, '--output', (Join-Path $results 'resnet50-summary.csv')
     )
 
     foreach ($shots in $shotBudgets) {

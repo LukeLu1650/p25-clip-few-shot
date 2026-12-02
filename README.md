@@ -25,7 +25,7 @@ at unseen 24×24. At native 64×64, it reaches **62.28 ± 0.76%**, compared with
 | CoOp sensitivity | 12 EuroSAT 16-shot runs on context length and initialization. The 16-token random condition repeats the main CoOp configuration. |
 | Pixel prompting | Three fixed-resolution prompts and one shared multi-resolution prompt evaluated on held-out EuroSAT at five shot budgets with three seeds. |
 | Published DTD zero-shot check | Completed on the official first fold with eight CLIP text templates. |
-| Supervised ResNet-50 | Training runner and sweep configuration available. A DTD pipeline pilot ran, and the full multi-seed benchmark is pending. |
+| Supervised ResNet-50 | EuroSAT 16-shot comparison completed over seeds 1, 2, and 3 (`84.23 ± 0.88%`, 14,985,226 trainable parameters). DTD and Flowers102 multi-seed sweeps remain pending. |
 
 ## Team
 
@@ -61,15 +61,18 @@ implemented baselines.
 
 Top-1 accuracy (%) from the completed local experiments:
 
-| Dataset | Zero-shot CLIP | CoOp, 16-shot | Tip-Adapter, 16-shot |
-| --- | ---: | ---: | ---: |
-| EuroSAT | 46.77 | 82.76 ± 0.93 | 72.21 ± 1.34 |
-| DTD | 42.45 | 65.57 ± 0.41 | 58.30 ± 1.20 |
-| Flowers102 | 66.26 | 92.29 ± 0.15 | 88.62 ± 0.76 |
+| Dataset | Zero-shot CLIP | CoOp, 16-shot | Tip-Adapter, 16-shot | Supervised ResNet-50, 16-shot |
+| --- | ---: | ---: | ---: | ---: |
+| EuroSAT | 46.77 | 82.76 ± 0.93 | 72.21 ± 1.34 | 84.23 ± 0.88 |
+| DTD | 42.45 | 65.57 ± 0.41 | 58.30 ± 1.20 | — |
+| Flowers102 | 66.26 | 92.29 ± 0.15 | 88.62 ± 0.76 | — |
 
 Adapted results are mean ± sample standard deviation over seeds **1, 2, and 3**.
-Zero-shot is evaluated once per dataset. CoOp has the highest observed mean at
-16-shot on all three datasets; the relative performance varies at lower budgets.
+Zero-shot is evaluated once per dataset. Among CLIP-based methods, CoOp has the
+highest observed mean at 16-shot on all three datasets; the relative performance
+varies at lower budgets. On EuroSAT 16-shot, supervised ResNet-50 reaches
+**84.23 ± 0.88%** (seeds 83.68%, 85.25%, 83.77%) while updating 14,985,226
+parameters versus CoOp's 8,192.
 
 These are **project baseline results** under the protocols below. CoOp uses
 deterministic cached image features and omits the full upstream augmentation and
@@ -213,7 +216,8 @@ and prediction CSVs.
 
 The command downloads EuroSAT RGB, DTD, and Oxford Flowers102 as needed and
 generates the shared EuroSAT splits. It runs the three-dataset CLIP baselines,
-the CoOp sensitivity grid, and the eight-template DTD zero-shot check. It
+the CoOp sensitivity grid, the eight-template DTD zero-shot check, and the
+EuroSAT 16-shot supervised ResNet-50 three-seed comparison. It
 trains all four pixel-prompt strategies at 1, 2, 4, 8, and 16 shots per class
 with seeds 1, 2, and 3. Each shot budget then runs held-out EuroSAT evaluation
 at 16×16, 24×24, 32×32, and 64×64 and writes its own summary.
@@ -229,6 +233,7 @@ depends on GPU throughput, storage, and download speed.
 | Baseline and CoOp sensitivity summaries | `results/summary.csv` and `results/coop-sensitivity.csv` |
 | Baseline and sensitivity figures and analysis | `results/figures/` and `docs/RESULTS.md` |
 | DTD eight-template check | `results/reproduction/clip_dtd_vit_b32/` |
+| EuroSAT 16-shot ResNet-50 runs and summary | `results/resnet50-raw/` and `results/resnet50-summary.csv` |
 | Pixel-prompt training logs and checkpoints | `results/resolution_prompt_dev/` |
 | Held-out results, summaries and predictions by shot budget | `results/resolution_prompt_final/k1/` through `k16/` |
 
@@ -341,7 +346,9 @@ also receive more optimization updates.
 | Flowers102 | 660.86 ± 0.26 | 18.48 ± 0.88 |
 
 The table reports estimated cold adaptation time as mean ± sample SD across
-three seeds. Multi-resolution pixel prompting takes 152.63 ± 1.77 seconds
+three seeds. On the same RTX 5070 Ti GPU, EuroSAT 16-shot supervised ResNet-50
+takes **645.00 ± 165.45 seconds** for training and validation selection while
+updating 14,985,226 parameters (1,829× CoOp's 8,192). Multi-resolution pixel prompting takes 152.63 ± 1.77 seconds
 in total at 16 shots. The single-resolution mean runtimes are 153.03–154.21
 seconds. Pixel-prompt runtime includes model loading and validation and
 excludes held-out test evaluation. The baseline and pixel-prompt runs used
@@ -483,8 +490,9 @@ CLIP backbone. Future work could match optimization updates across shot budgets,
 evaluate additional datasets, and test resolution sampling schedules and
 class-aware objectives to improve native-resolution and class-level accuracy.
 
-The [ResNet-50 runner configuration](configs/README.md) documents the pilot
-and the planned sweep. The full multi-seed benchmark remains pending.
+The [ResNet-50 runner configuration](configs/README.md) documents the
+EuroSAT 16-shot three-seed comparison and the full three-dataset sweep; DTD
+and Flowers102 multi-seed sweeps remain pending.
 
 ## References
 
